@@ -1,0 +1,49 @@
+{
+  "name": "@h00w/zstd-wasm",
+  "version": "0.1.0",
+  "description": "Decode-only Zstandard WebAssembly with a hand-written TypeScript wrapper, usable in WeChat / Douyin mini-games (no eval, no emscripten glue)",
+  "type": "module",
+  "main": "./dist/index.mjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "types": "./dist/index.d.ts"
+    },
+    "./zstd.wasm": "./dist/zstd.wasm",
+    "./*.wasm": "./dist/*.wasm"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "keywords": [
+    "zstd",
+    "zstandard",
+    "decompress",
+    "streaming",
+    "webassembly",
+    "wasm",
+    "minigame",
+    "typescript"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test test/zstd.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.0.0",
+    "vite-plugin-dts": "^3.9.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hwei/zstd-wasm.git"
+  },
+  "license": "MIT",
+  "author": "hwei"
+}

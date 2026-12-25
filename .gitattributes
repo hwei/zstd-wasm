@@ -1,0 +1,3 @@
+# Keep shell scripts LF so they run inside the Linux container / CI runner.
+*.sh text eol=lf
+*.yml text eol=lf

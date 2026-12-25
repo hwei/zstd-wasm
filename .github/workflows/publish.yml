@@ -1,0 +1,70 @@
+name: Build and Publish to NPM
+
+# Publishes through npm trusted publishing (OIDC): no npm token, no 2FA prompt.
+# Prerequisite: a trusted publisher for this repository is configured on
+# npmjs.com for the package (see README, "发布").
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # required for OIDC
+  contents: read
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false   # never cache in release builds
+
+      - name: Install Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: '4.0.16'
+          actions-cache-folder: 'emsdk-cache'
+
+      - name: Build WASM
+        run: ./scripts/build-wasm.sh
+
+      - name: Install dependencies
+        working-directory: packages/zstd-wasm
+        run: npm ci
+
+      - name: Type check
+        working-directory: packages/zstd-wasm
+        run: npx tsc --noEmit -p tsconfig.lib.json
+
+      - name: Build package
+        working-directory: packages/zstd-wasm
+        run: npm run build
+
+      - name: Run tests
+        working-directory: packages/zstd-wasm
+        run: npm test
+
+      - name: Pack package for verification
+        working-directory: packages/zstd-wasm
+        run: npm pack
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-package-publish-${{ github.sha }}
+          path: packages/zstd-wasm/*.tgz
+          retention-days: 90
+
+      # Trusted publishing needs npm CLI >= 11.5.1; provenance is generated automatically.
+      - name: Publish to NPM
+        working-directory: packages/zstd-wasm
+        run: npm publish --access public

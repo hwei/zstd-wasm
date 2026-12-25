@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: '4.0.16'
+          actions-cache-folder: 'emsdk-cache'
+
+      - name: Build WASM
+        run: ./scripts/build-wasm.sh
+
+      - name: Install dependencies
+        working-directory: packages/zstd-wasm
+        run: npm ci
+
+      - name: Type check
+        working-directory: packages/zstd-wasm
+        run: npx tsc --noEmit -p tsconfig.lib.json
+
+      - name: Build package
+        working-directory: packages/zstd-wasm
+        run: npm run build
+
+      - name: Run tests
+        working-directory: packages/zstd-wasm
+        run: npm test
+
+      - name: Report sizes
+        run: |
+          echo "zstd.wasm: $(wc -c <packages/zstd-wasm/dist/zstd.wasm) bytes"
+          node -e "
+            const fs = require('fs'), zlib = require('zlib');
+            const b = fs.readFileSync('packages/zstd-wasm/dist/zstd.wasm');
+            const br = zlib.brotliCompressSync(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 } });
+            console.log('raw', b.length, 'brotli-q11', br.length);
+          "
+
+      - name: Pack package for artifact
+        working-directory: packages/zstd-wasm
+        run: npm pack
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-package-${{ github.sha }}
+          path: packages/zstd-wasm/*.tgz
+          retention-days: 30
